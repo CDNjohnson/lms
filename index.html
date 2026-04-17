@@ -1,0 +1,613 @@
+
+<style>
+  :root {
+    --safari-bg: #2D1B0E;
+    --safari-mid: #4A2C12;
+    --safari-accent: #C8831A;
+    --safari-gold: #E8A020;
+    --safari-tan: #D4A96A;
+    --safari-green: #3D6B2A;
+    --safari-sky: #7BA7C0;
+    --safari-bark: #6B3F1A;
+    --card-bg: rgba(255,248,235,0.97);
+    --card-border: rgba(200,131,26,0.25);
+    --text-dark: #1A0F05;
+    --text-mid: #5C3D1A;
+    --text-light: #8B6040;
+    --pill-on: #2D5A1B;
+    --pill-ex: #1A4A7A;
+    --pill-bh: #7A2020;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans, system-ui, sans-serif); }
+
+  #lms-root {
+    background: linear-gradient(160deg, #3D2A10 0%, #1A0F05 40%, #2A1808 70%, #1C2D0A 100%);
+    min-height: 600px;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    padding-bottom: 16px;
+  }
+
+  .safari-deco {
+    position: absolute; top: 0; left: 0; right: 0; height: 90px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 90'%3E%3Cellipse cx='100' cy='90' rx='55' ry='45' fill='%233D6B2A' opacity='0.7'/%3E%3Cellipse cx='90' cy='90' rx='35' ry='55' fill='%232D5A1B' opacity='0.6'/%3E%3Cline x1='90' y1='90' x2='90' y2='120' stroke='%236B3F1A' stroke-width='5'/%3E%3Cellipse cx='240' cy='90' rx='65' ry='50' fill='%233D6B2A' opacity='0.6'/%3E%3Cellipse cx='230' cy='90' rx='42' ry='60' fill='%232D5A1B' opacity='0.5'/%3E%3Cline x1='235' y1='90' x2='235' y2='120' stroke='%236B3F1A' stroke-width='6'/%3E%3Cellipse cx='650' cy='90' rx='60' ry='48' fill='%233D6B2A' opacity='0.6'/%3E%3Cellipse cx='640' cy='90' rx='38' ry='58' fill='%232D5A1B' opacity='0.55'/%3E%3Cline x1='645' y1='90' x2='645' y2='120' stroke='%236B3F1A' stroke-width='5'/%3E%3Cellipse cx='780' cy='90' rx='50' ry='42' fill='%233D6B2A' opacity='0.65'/%3E%3Cellipse cx='775' cy='90' rx='30' ry='52' fill='%232D5A1B' opacity='0.6'/%3E%3Cline x1='777' y1='90' x2='777' y2='120' stroke='%236B3F1A' stroke-width='4'/%3E%3Ccircle cx='420' cy='22' r='18' fill='%23E8A020' opacity='0.85'/%3E%3Ccircle cx='420' cy='22' r='24' fill='none' stroke='%23E8A020' stroke-width='2' opacity='0.3'/%3E%3C/svg%3E") no-repeat top center / cover;
+    pointer-events: none; z-index: 0;
+  }
+
+  .topbar {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px 8px;
+    margin-top: 8px;
+  }
+  .logo { font-size: 20px; font-weight: 500; color: #E8A020; letter-spacing: 0.5px; }
+  .logo span { color: #D4A96A; font-size: 13px; font-weight: 400; margin-left: 6px; }
+  .role-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(232,160,32,0.18); border: 1px solid rgba(232,160,32,0.4);
+    border-radius: 20px; padding: 4px 12px; cursor: pointer;
+    font-size: 12px; color: #E8A020; font-weight: 500; transition: background 0.2s;
+  }
+  .role-badge:hover { background: rgba(232,160,32,0.28); }
+  .role-dot { width: 7px; height: 7px; border-radius: 50%; background: #E8A020; }
+
+  .nav {
+    position: relative; z-index: 10;
+    display: flex; gap: 4px; padding: 6px 20px 10px; flex-wrap: wrap;
+  }
+  .nav-btn {
+    padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(232,160,32,0.3);
+    background: transparent; color: #D4A96A; font-size: 12px; cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .nav-btn:hover { background: rgba(232,160,32,0.15); }
+  .nav-btn.active { background: #E8A020; color: #1A0F05; border-color: #E8A020; font-weight: 500; }
+
+  .content {
+    position: relative; z-index: 5;
+    padding: 0 16px; margin-top: 4px;
+  }
+
+  .card {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 500; color: var(--text-mid);
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px;
+  }
+
+  .xp-bar-wrap { background: rgba(200,131,26,0.15); border-radius: 99px; height: 8px; overflow: hidden; margin: 4px 0; }
+  .xp-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #C8831A, #E8A020); transition: width 0.6s; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-box { background: rgba(200,131,26,0.1); border-radius: 8px; padding: 10px; text-align: center; border: 1px solid rgba(200,131,26,0.2); }
+  .stat-num { font-size: 22px; font-weight: 500; color: #C8831A; }
+  .stat-lbl { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+  .activity-item { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(200,131,26,0.12); align-items: flex-start; }
+  .activity-item:last-child { border-bottom: none; }
+  .act-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+  .act-text { flex: 1; }
+  .act-title { font-size: 13px; color: var(--text-dark); font-weight: 500; }
+  .act-sub { font-size: 11px; color: var(--text-light); }
+  .act-xp { font-size: 12px; color: #C8831A; font-weight: 500; }
+
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .filter-btn { padding: 4px 12px; border-radius: 16px; border: 1px solid var(--card-border); background: transparent; font-size: 12px; color: var(--text-mid); cursor: pointer; font-family: inherit; transition: all 0.2s; }
+  .filter-btn.active { background: #C8831A; color: #fff; border-color: #C8831A; }
+
+  .search-bar { width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(200,131,26,0.3); background: rgba(255,248,235,0.6); font-size: 13px; color: var(--text-dark); font-family: inherit; margin-bottom: 10px; outline: none; }
+  .search-bar:focus { border-color: #C8831A; background: rgba(255,248,235,0.9); }
+
+  .course-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .course-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 12px; cursor: pointer; transition: transform 0.15s; }
+  .course-card:hover { transform: translateY(-1px); border-color: #C8831A; }
+  .course-cat { font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 99px; display: inline-block; margin-bottom: 6px; }
+  .cat-math { background: rgba(59,109,17,0.15); color: #3B6D11; }
+  .cat-read { background: rgba(24,95,165,0.15); color: #185FA5; }
+  .cat-sci  { background: rgba(186,117,23,0.15); color: #BA7517; }
+  .course-name { font-size: 13px; font-weight: 500; color: var(--text-dark); margin-bottom: 4px; }
+  .course-meta { font-size: 11px; color: var(--text-light); }
+  .course-prog { margin-top: 6px; }
+
+  .quiz-q { font-size: 14px; font-weight: 500; color: var(--text-dark); margin-bottom: 12px; line-height: 1.5; }
+  .quiz-opt { display: block; width: 100%; text-align: left; padding: 10px 14px; margin-bottom: 6px; border-radius: 8px; border: 1px solid rgba(200,131,26,0.25); background: rgba(255,248,235,0.6); font-size: 13px; color: var(--text-dark); cursor: pointer; font-family: inherit; transition: all 0.2s; }
+  .quiz-opt:hover:not(:disabled) { border-color: #C8831A; background: rgba(232,160,32,0.1); }
+  .quiz-opt.correct { background: rgba(61,107,42,0.15); border-color: #3D6B2A; color: #2D5A1B; }
+  .quiz-opt.wrong { background: rgba(122,32,32,0.12); border-color: #7A2020; color: #7A2020; }
+  .quiz-exp { font-size: 12px; color: var(--text-mid); background: rgba(200,131,26,0.08); border-radius: 6px; padding: 8px 10px; margin-top: 8px; line-height: 1.5; }
+  .quiz-prog { display: flex; gap: 6px; margin-bottom: 12px; }
+  .quiz-dot { width: 20px; height: 6px; border-radius: 3px; background: rgba(200,131,26,0.2); }
+  .quiz-dot.done { background: #C8831A; }
+  .quiz-dot.correct { background: #3D6B2A; }
+  .quiz-dot.wrong { background: #7A2020; }
+
+  .lb-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(200,131,26,0.1); }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank { width: 22px; font-size: 13px; font-weight: 500; color: var(--text-light); text-align: center; flex-shrink: 0; }
+  .lb-rank.top { color: #C8831A; }
+  .lb-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+  .lb-name { flex: 1; font-size: 13px; color: var(--text-dark); font-weight: 500; }
+  .lb-sub { font-size: 11px; color: var(--text-light); }
+  .lb-badge { font-size: 16px; }
+  .lb-xp { font-size: 12px; color: #C8831A; font-weight: 500; min-width: 55px; text-align: right; }
+
+  .roster-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(200,131,26,0.1); }
+  .roster-row:last-child { border-bottom: none; }
+  .status-pill { font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 99px; flex-shrink: 0; }
+  .sp-on { background: rgba(45,90,27,0.15); color: #2D5A1B; }
+  .sp-ex { background: rgba(24,74,122,0.15); color: #1A4A7A; }
+  .sp-bh { background: rgba(122,32,32,0.13); color: #7A2020; }
+
+  .ai-chat { display: flex; flex-direction: column; gap: 8px; }
+  .ai-msg { display: flex; gap: 8px; align-items: flex-start; }
+  .ai-msg.user { flex-direction: row-reverse; }
+  .ai-bubble { max-width: 82%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
+  .ai-bubble.bot { background: rgba(200,131,26,0.12); color: var(--text-dark); border: 1px solid rgba(200,131,26,0.2); border-radius: 12px 12px 12px 2px; }
+  .ai-bubble.user { background: #C8831A; color: #fff; border-radius: 12px 12px 2px 12px; }
+  .ai-avatar { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .ai-input-row { display: flex; gap: 6px; margin-top: 8px; }
+  .ai-input { flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(200,131,26,0.3); background: rgba(255,248,235,0.6); font-size: 13px; font-family: inherit; color: var(--text-dark); outline: none; }
+  .ai-input:focus { border-color: #C8831A; }
+  .ai-send { padding: 8px 14px; border-radius: 8px; background: #C8831A; color: #fff; border: none; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .ai-send:hover { background: #E8A020; }
+
+  .btn-primary { padding: 9px 18px; background: #C8831A; color: #fff; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; font-weight: 500; transition: background 0.2s; }
+  .btn-primary:hover { background: #E8A020; }
+  .btn-outline { padding: 8px 16px; background: transparent; color: #C8831A; border: 1px solid #C8831A; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+  .btn-outline:hover { background: rgba(200,131,26,0.1); }
+  .hidden { display: none !important; }
+
+  @media (max-width: 400px) {
+    .course-grid { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: repeat(3,1fr); }
+  }
+</style>
+
+<div id="lms-root">
+  <div class="safari-deco"></div>
+
+  <div class="topbar">
+    <div>
+      <div class="logo">Akwaaba CDN <span>Learning</span></div>
+    </div>
+    <div class="role-badge" onclick="toggleRole()" title="Switch role">
+      <div class="role-dot"></div>
+      <span id="role-label">Student</span>
+      <span style="font-size:10px; opacity:0.7;">switch</span>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="showTab('dashboard',this)">Dashboard</button>
+    <button class="nav-btn" onclick="showTab('courses',this)">Courses</button>
+    <button class="nav-btn" onclick="showTab('quiz',this)">Quiz</button>
+    <button class="nav-btn" onclick="showTab('leaderboard',this)">Leaderboard</button>
+    <button class="nav-btn" onclick="showTab('teacher',this)">Teacher</button>
+    <button class="nav-btn" onclick="showTab('tutor',this)">AI Tutor</button>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard">
+      <div class="card">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+          <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#C8831A,#E8A020);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;font-weight:500;">K</div>
+          <div>
+            <div style="font-weight:500;color:var(--text-dark);font-size:15px;">Kofi Mensah</div>
+            <div style="font-size:12px;color:var(--text-light);">Grade 7 · Level 12</div>
+          </div>
+          <div style="margin-left:auto;text-align:right;">
+            <div style="font-size:18px;font-weight:500;color:#C8831A;">2,450 XP</div>
+            <div style="font-size:11px;color:var(--text-light);">550 to next level</div>
+          </div>
+        </div>
+        <div class="xp-bar-wrap"><div class="xp-bar" style="width:82%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-light);margin-top:3px;"><span>Level 12</span><span>Level 13</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">This week</div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-num">7</div><div class="stat-lbl">Lessons done</div></div>
+          <div class="stat-box"><div class="stat-num">3</div><div class="stat-lbl">Quizzes</div></div>
+          <div class="stat-box"><div class="stat-num">91%</div><div class="stat-lbl">Avg score</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent activity</div>
+        <div class="activity-item">
+          <div class="act-icon" style="background:rgba(59,109,17,0.15);">📐</div>
+          <div class="act-text"><div class="act-title">Fractions & Decimals quiz</div><div class="act-sub">Math · 2 hours ago</div></div>
+          <div class="act-xp">+120 XP</div>
+        </div>
+        <div class="activity-item">
+          <div class="act-icon" style="background:rgba(24,95,165,0.15);">📖</div>
+          <div class="act-text"><div class="act-title">Reading Comprehension Lvl 3</div><div class="act-sub">Reading · Yesterday</div></div>
+          <div class="act-xp">+80 XP</div>
+        </div>
+        <div class="activity-item">
+          <div class="act-icon" style="background:rgba(186,117,23,0.15);">🔬</div>
+          <div class="act-text"><div class="act-title">Photosynthesis lesson</div><div class="act-sub">Science · 2 days ago</div></div>
+          <div class="act-xp">+95 XP</div>
+        </div>
+        <div class="activity-item">
+          <div class="act-icon" style="background:rgba(200,131,26,0.15);">🏆</div>
+          <div class="act-text"><div class="act-title">Weekly streak badge earned</div><div class="act-sub">Achievement · 3 days ago</div></div>
+          <div class="act-xp">+200 XP</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COURSES -->
+    <div id="tab-courses" class="hidden">
+      <div class="card" style="padding-bottom:10px;">
+        <input class="search-bar" id="course-search" placeholder="Search courses..." oninput="filterCourses()" />
+        <div class="filter-row">
+          <button class="filter-btn active" data-cat="all" onclick="setCatFilter(this,'all')">All</button>
+          <button class="filter-btn" data-cat="Math" onclick="setCatFilter(this,'Math')">Math</button>
+          <button class="filter-btn" data-cat="Reading" onclick="setCatFilter(this,'Reading')">Reading</button>
+          <button class="filter-btn" data-cat="Science" onclick="setCatFilter(this,'Science')">Science</button>
+        </div>
+      </div>
+      <div class="course-grid" id="course-grid"></div>
+    </div>
+
+    <!-- QUIZ -->
+    <div id="tab-quiz" class="hidden">
+      <div class="card" id="quiz-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="card-title" style="margin-bottom:0;">Quiz · <span id="quiz-subject">Math</span></div>
+          <div style="font-size:12px;color:var(--text-light);">Q<span id="qnum">1</span>/4</div>
+        </div>
+        <div class="quiz-prog" id="quiz-prog"></div>
+        <div class="quiz-q" id="quiz-question"></div>
+        <div id="quiz-options"></div>
+        <div class="quiz-exp hidden" id="quiz-exp"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;" id="quiz-actions">
+          <button class="btn-primary hidden" id="btn-next" onclick="nextQ()">Next question</button>
+          <button class="btn-primary hidden" id="btn-finish" onclick="showResult()">See results</button>
+        </div>
+      </div>
+      <div class="card hidden" id="quiz-result">
+        <div style="text-align:center;padding:10px 0;">
+          <div style="font-size:36px;margin-bottom:8px;" id="result-emoji">🎉</div>
+          <div style="font-size:22px;font-weight:500;color:var(--text-dark);" id="result-score"></div>
+          <div style="font-size:13px;color:var(--text-light);margin:4px 0 12px;" id="result-msg"></div>
+          <div style="font-size:18px;font-weight:500;color:#C8831A;" id="result-xp"></div>
+          <button class="btn-outline" style="margin-top:14px;" onclick="resetQuiz()">Try again</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div id="tab-leaderboard" class="hidden">
+      <div class="card">
+        <div class="card-title">Weekly rankings</div>
+        <div id="lb-list"></div>
+      </div>
+    </div>
+
+    <!-- TEACHER -->
+    <div id="tab-teacher" class="hidden">
+      <div class="card">
+        <div class="card-title">Class overview</div>
+        <div class="stat-grid" style="margin-bottom:0;">
+          <div class="stat-box"><div class="stat-num">24</div><div class="stat-lbl">Students</div></div>
+          <div class="stat-box"><div class="stat-num">18</div><div class="stat-lbl">On track</div></div>
+          <div class="stat-box"><div class="stat-num">4</div><div class="stat-lbl">Need help</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Student roster</div>
+        <div id="roster-list"></div>
+      </div>
+    </div>
+
+    <!-- AI TUTOR -->
+    <div id="tab-tutor" class="hidden">
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+          <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#3D6B2A,#C8831A);display:flex;align-items:center;justify-content:center;font-size:18px;">🦁</div>
+          <div>
+            <div style="font-weight:500;color:var(--text-dark);font-size:14px;">Ama — AI Tutor</div>
+            <div style="font-size:11px;color:var(--text-light);">Adaptive coach · Grade 1–12</div>
+          </div>
+          <div style="margin-left:auto;">
+            <select id="grade-select" style="font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid rgba(200,131,26,0.3);background:rgba(255,248,235,0.8);color:var(--text-dark);font-family:inherit;outline:none;" onchange="setGrade(this.value)">
+              <option>Grade 7</option>
+              <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option>
+              <option>Grade 4</option><option>Grade 5</option><option>Grade 6</option>
+              <option>Grade 8</option><option>Grade 9</option><option>Grade 10</option>
+              <option>Grade 11</option><option>Grade 12</option>
+            </select>
+          </div>
+        </div>
+        <div id="ai-chat-window" class="ai-chat" style="max-height:280px;overflow-y:auto;padding-right:2px;"></div>
+        <div class="ai-input-row" style="margin-top:10px;">
+          <input class="ai-input" id="ai-input" placeholder="Ask Ama anything..." onkeydown="if(event.key==='Enter')sendMsg()" />
+          <button class="ai-send" onclick="sendMsg()">Send</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;" id="ai-suggestions">
+          <button class="filter-btn" onclick="quickAsk('I need help with fractions')">Fractions help</button>
+          <button class="filter-btn" onclick="quickAsk('Can you quiz me on science?')">Quiz me</button>
+          <button class="filter-btn" onclick="quickAsk('How do I stay focused while studying?')">Study tips</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const COURSES = [
+  { id:1, name:'Fractions & Decimals', cat:'Math', lessons:12, progress:75, level:'Grade 5–7' },
+  { id:2, name:'Algebra Basics', cat:'Math', lessons:10, progress:40, level:'Grade 7–9' },
+  { id:3, name:'Reading Comprehension', cat:'Reading', lessons:8, progress:90, level:'Grade 4–6' },
+  { id:4, name:'Phonics & Vocabulary', cat:'Reading', lessons:15, progress:55, level:'Grade 1–3' },
+  { id:5, name:'Photosynthesis & Plants', cat:'Science', lessons:9, progress:30, level:'Grade 5–7' },
+  { id:6, name:'Forces & Motion', cat:'Science', lessons:11, progress:10, level:'Grade 6–8' },
+];
+
+const QUIZ_QUESTIONS = [
+  { q:'What is 3/4 + 1/2?', opts:['5/4','1 1/4','1/6','1'], correct:1, exp:'Find a common denominator: 3/4 + 2/4 = 5/4 = 1 1/4.' },
+  { q:'Which of these is NOT a prime number?', opts:['7','11','15','13'], correct:2, exp:'15 = 3 × 5, so it has factors other than 1 and itself.' },
+  { q:'What is photosynthesis?', opts:['Animals digesting food','Plants making food using sunlight','The water cycle','How rocks are formed'], correct:1, exp:'Plants use sunlight, CO₂, and water to produce glucose and oxygen.' },
+  { q:'Which sentence uses the correct verb tense?', opts:['She runned fast yesterday.','They goed to school.','He played football last night.','We buyed new books.'], correct:2, exp:'"Played" is the correct past tense of "play". The others use irregular verbs incorrectly.' },
+];
+
+const LEADERBOARD = [
+  { name:'Ama Asante', xp:3200, pct:96, badge:'🦅', color:'#C8831A' },
+  { name:'Kwame Boateng', xp:2980, pct:89, badge:'🌟', color:'#3D6B2A' },
+  { name:'Kofi Mensah', xp:2450, pct:73, badge:'🔥', color:'#185FA5' },
+  { name:'Abena Darko', xp:2100, pct:63, badge:'💎', color:'#9E4F2A' },
+  { name:'Yaw Osei', xp:1870, pct:56, badge:'🎯', color:'#5A3D80' },
+  { name:'Efua Mensah', xp:1620, pct:48, badge:'⚡', color:'#4A6B2A' },
+  { name:'Nana Addo', xp:1300, pct:39, badge:'🌿', color:'#7A5020' },
+];
+
+const ROSTER = [
+  { name:'Ama Asante', xp:3200, prog:96, status:'Excelling' },
+  { name:'Kwame Boateng', xp:2980, prog:89, status:'Excelling' },
+  { name:'Kofi Mensah', xp:2450, prog:73, status:'On track' },
+  { name:'Abena Darko', xp:2100, prog:63, status:'On track' },
+  { name:'Yaw Osei', xp:1870, prog:56, status:'On track' },
+  { name:'Efua Mensah', xp:1620, prog:48, status:'On track' },
+  { name:'Nana Addo', xp:1300, prog:39, status:'Behind' },
+  { name:'Akosua Frimpong', xp:980, prog:29, status:'Behind' },
+];
+
+let isTeacher = false;
+let activeCat = 'all';
+let qIndex = 0, answers = [], answered = false;
+let currentGrade = 'Grade 7';
+let chatHistory = [];
+
+function toggleRole() {
+  isTeacher = !isTeacher;
+  document.getElementById('role-label').textContent = isTeacher ? 'Teacher' : 'Student';
+  const teacherBtn = document.querySelector('[onclick="showTab(\'teacher\',this)"]');
+  if (isTeacher) {
+    showTab('teacher', teacherBtn);
+    teacherBtn.classList.add('active');
+  }
+}
+
+function showTab(id, el) {
+  document.querySelectorAll('.content > div').forEach(d => d.classList.add('hidden'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.remove('hidden');
+  if (el) el.classList.add('active');
+  if (id === 'courses') renderCourses();
+  if (id === 'leaderboard') renderLeaderboard();
+  if (id === 'teacher') renderRoster();
+  if (id === 'quiz') initQuiz();
+  if (id === 'tutor') initChat();
+}
+
+function renderCourses() {
+  const q = document.getElementById('course-search').value.toLowerCase();
+  const filtered = COURSES.filter(c =>
+    (activeCat === 'all' || c.cat === activeCat) &&
+    (c.name.toLowerCase().includes(q) || c.level.toLowerCase().includes(q))
+  );
+  document.getElementById('course-grid').innerHTML = filtered.map(c => `
+    <div class="course-card">
+      <div class="course-cat cat-${c.cat.toLowerCase().replace('reading','read')}">${c.cat}</div>
+      <div class="course-name">${c.name}</div>
+      <div class="course-meta">${c.lessons} lessons · ${c.level}</div>
+      <div class="course-prog">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-light);margin-bottom:3px;"><span>Progress</span><span>${c.progress}%</span></div>
+        <div class="xp-bar-wrap" style="height:5px;"><div class="xp-bar" style="width:${c.progress}%"></div></div>
+      </div>
+    </div>
+  `).join('') || '<div style="color:var(--text-light);font-size:13px;padding:10px;">No courses found.</div>';
+}
+
+function filterCourses() { renderCourses(); }
+function setCatFilter(el, cat) {
+  activeCat = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderCourses();
+}
+
+function initQuiz() {
+  if (answers.length === 4) return;
+  qIndex = 0; answers = []; answered = false;
+  document.getElementById('quiz-card').classList.remove('hidden');
+  document.getElementById('quiz-result').classList.add('hidden');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUIZ_QUESTIONS[qIndex];
+  document.getElementById('qnum').textContent = qIndex + 1;
+  document.getElementById('quiz-question').textContent = q.q;
+  document.getElementById('quiz-exp').classList.add('hidden');
+  document.getElementById('quiz-exp').textContent = '';
+  document.getElementById('btn-next').classList.add('hidden');
+  document.getElementById('btn-finish').classList.add('hidden');
+  answered = false;
+
+  const cats = ['Math','Math','Science','Reading'];
+  document.getElementById('quiz-subject').textContent = cats[qIndex];
+
+  const prog = document.getElementById('quiz-prog');
+  prog.innerHTML = QUIZ_QUESTIONS.map((_,i) => {
+    let cls = 'quiz-dot';
+    if (i < answers.length) cls += answers[i] ? ' correct' : ' wrong';
+    else if (i === qIndex) cls += ' done';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+
+  document.getElementById('quiz-options').innerHTML = q.opts.map((opt, i) =>
+    `<button class="quiz-opt" onclick="selectOpt(${i})" id="opt-${i}">${opt}</button>`
+  ).join('');
+}
+
+function selectOpt(i) {
+  if (answered) return;
+  answered = true;
+  const q = QUIZ_QUESTIONS[qIndex];
+  const isCorrect = i === q.correct;
+  answers.push(isCorrect);
+
+  document.querySelectorAll('.quiz-opt').forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === q.correct) b.classList.add('correct');
+    else if (idx === i && !isCorrect) b.classList.add('wrong');
+  });
+
+  const exp = document.getElementById('quiz-exp');
+  exp.textContent = (isCorrect ? '✓ Correct! ' : '✗ Not quite. ') + q.exp;
+  exp.classList.remove('hidden');
+
+  if (qIndex < 3) document.getElementById('btn-next').classList.remove('hidden');
+  else document.getElementById('btn-finish').classList.remove('hidden');
+}
+
+function nextQ() { qIndex++; renderQuestion(); }
+
+function showResult() {
+  const correct = answers.filter(Boolean).length;
+  const xp = correct * 75;
+  document.getElementById('quiz-card').classList.add('hidden');
+  document.getElementById('quiz-result').classList.remove('hidden');
+  document.getElementById('result-score').textContent = `${correct} / 4 correct`;
+  document.getElementById('result-xp').textContent = `+${xp} XP earned`;
+  const msgs = ['Keep practising — you\'ll get it!','Good effort! Review the explanations.','Great work! Almost perfect!','Perfect score! Outstanding!'];
+  const emojis = ['😊','👍','🌟','🎉'];
+  document.getElementById('result-msg').textContent = msgs[correct];
+  document.getElementById('result-emoji').textContent = emojis[correct];
+}
+
+function resetQuiz() { answers = []; initQuiz(); }
+
+function renderLeaderboard() {
+  document.getElementById('lb-list').innerHTML = LEADERBOARD.map((p, i) => {
+    const initials = p.name.split(' ').map(n=>n[0]).join('');
+    return `<div class="lb-row">
+      <div class="lb-rank ${i<3?'top'}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
+      <div class="lb-avatar" style="background:${p.color}22;color:${p.color};">${initials}</div>
+      <div style="flex:1;">
+        <div class="lb-name">${p.name}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:3px;">
+          <div class="xp-bar-wrap" style="flex:1;height:4px;"><div class="xp-bar" style="width:${p.pct}%"></div></div>
+          <div class="lb-xp">${p.xp.toLocaleString()} XP</div>
+        </div>
+      </div>
+      <div class="lb-badge">${p.badge}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderRoster() {
+  document.getElementById('roster-list').innerHTML = ROSTER.map(s => {
+    const initials = s.name.split(' ').map(n=>n[0]).join('');
+    const pillCls = s.status === 'Excelling' ? 'sp-ex' : s.status === 'On track' ? 'sp-on' : 'sp-bh';
+    return `<div class="roster-row">
+      <div class="lb-avatar" style="background:rgba(200,131,26,0.15);color:#C8831A;">${initials}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:500;color:var(--text-dark);">${s.name}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:3px;">
+          <div class="xp-bar-wrap" style="flex:1;height:4px;"><div class="xp-bar" style="width:${s.prog}%"></div></div>
+          <div style="font-size:11px;color:var(--text-light);min-width:45px;">${s.xp.toLocaleString()} XP</div>
+        </div>
+      </div>
+      <div class="status-pill ${pillCls}">${s.status}</div>
+    </div>`;
+  }).join('');
+}
+
+function initChat() {
+  if (chatHistory.length > 0) return;
+  const welcome = `Akwaaba! 🦁 I'm Ama, your learning companion. I'm here to help you understand anything — Math, Reading, Science, or how to study better. I'll adapt to your ${currentGrade} level. What would you like to explore today?`;
+  chatHistory.push({ role: 'bot', text: welcome });
+  renderChat();
+}
+
+function setGrade(g) {
+  currentGrade = g;
+  chatHistory = [];
+  initChat();
+}
+
+function renderChat() {
+  const win = document.getElementById('ai-chat-window');
+  win.innerHTML = chatHistory.map(m => `
+    <div class="ai-msg ${m.role === 'user' ? 'user' : ''}">
+      ${m.role === 'bot' ? '<div class="ai-avatar" style="background:rgba(61,107,42,0.15);">🦁</div>' : ''}
+      <div class="ai-bubble ${m.role === 'bot' ? 'bot' : 'user'}">${m.text}</div>
+    </div>
+  `).join('');
+  win.scrollTop = win.scrollHeight;
+}
+
+async function sendMsg() {
+  const input = document.getElementById('ai-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  chatHistory.push({ role: 'user', text: msg });
+  chatHistory.push({ role: 'bot', text: '...' });
+  renderChat();
+
+  try {
+    const systemPrompt = `You are Ama, a warm, encouraging AI tutor for African students on the Akwaaba CDN learning platform. The student is currently in ${currentGrade}. You are both an adaptive tutor (you adjust difficulty based on their responses) and a self-regulatory coach (you help them plan, monitor, and reflect on their learning). Keep responses concise (2-4 sentences max), age-appropriate for ${currentGrade}, and end with a follow-up question or encouragement. Use the student's name Kofi occasionally. You may use short Ghanaian/African expressions of encouragement like "Akwaaba", "Ayekoo" (well done), or "Onipa" naturally. Never use asterisks for formatting — use plain text only.`;
+
+    const messages = chatHistory.filter(m => m.text !== '...').map(m => ({
+      role: m.role === 'user' ? 'user' : 'assistant',
+      content: m.text
+    }));
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages
+      })
+    });
+
+    const data = await res.json();
+    const reply = data.content?.map(b => b.text || '').join('') || 'Let me think about that...';
+    chatHistory[chatHistory.length - 1] = { role: 'bot', text: reply };
+  } catch(e) {
+    chatHistory[chatHistory.length - 1] = { role: 'bot', text: 'Hmm, I had a little trouble connecting. Try again in a moment!' };
+  }
+  renderChat();
+}
+
+function quickAsk(q) {
+  document.getElementById('ai-input').value = q;
+  sendMsg();
+}
+</script>
