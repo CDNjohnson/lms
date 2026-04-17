@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Akwaaba CDN — Adaptive Learning</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+  :root {
+    --safari-gold: #C8831A;
+    --safari-dark: #1A0F05;
+    --safari-green: #2D5A1B;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #0f1a0a;
+    color: #f0e8d8;
+    min-height: 100vh;
+    margin: 0;
+  }
+
+  /* Safari background */
+  .safari-bg {
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(61,107,42,0.25) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 0%, rgba(200,131,26,0.15) 0%, transparent 50%),
+      linear-gradient(180deg, #0d1a08 0%, #1a0f05 50%, #0d1a08 100%);
+  }
+
+  /* Cards */
+  .card {
+    background: rgba(255,248,235,0.06);
+    border: 1px solid rgba(200,131,26,0.2);
+    border-radius: 12px;
+  }
+  .card-light {
+    background: rgba(255,248,235,0.95);
+    border: 1px solid rgba(200,131,26,0.25);
+    border-radius: 12px;
+    color: #1a0f05;
+  }
+
+  /* XP / mastery bar */
+  .bar-track { background: rgba(200,131,26,0.15); border-radius: 99px; overflow: hidden; }
+  .bar-fill  { background: #C8831A; border-radius: 99px; transition: width 0.6s ease; }
+  .bar-fill.green { background: #3D6B2A; }
+  .bar-fill.red   { background: #7A2020; }
+
+  /* Buttons */
+  .btn {
+    padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    cursor: pointer; border: none; transition: opacity 0.15s, transform 0.1s;
+    font-family: inherit;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-gold   { background: #C8831A; color: #fff; }
+  .btn-gold:hover { opacity: 0.88; }
+  .btn-outline { background: transparent; border: 1px solid rgba(200,131,26,0.5); color: #C8831A; }
+  .btn-outline:hover { background: rgba(200,131,26,0.1); }
+  .btn-green  { background: #2D5A1B; color: #d4e8c2; }
+  .btn-green:hover { opacity: 0.88; }
+  .btn-ghost  { background: rgba(255,255,255,0.07); color: #d4b896; border: 1px solid rgba(255,255,255,0.1); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.12); }
+
+  /* Metacognition bot overlay */
+  .bot-overlay {
+    position: fixed; inset: 0;
+    background: rgba(10,20,5,0.75);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 16px;
+  }
+  .bot-card {
+    background: #1c2e10;
+    border: 1px solid rgba(200,131,26,0.4);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 420px; width: 100%;
+  }
+
+  /* Quiz options */
+  .opt-btn {
+    width: 100%; text-align: left; padding: 12px 16px;
+    border-radius: 8px; border: 1px solid rgba(200,131,26,0.2);
+    background: rgba(255,248,235,0.04); color: #f0e8d8;
+    font-size: 14px; cursor: pointer; font-family: inherit;
+    transition: border-color 0.15s, background 0.15s; margin-bottom: 6px;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: #C8831A; background: rgba(200,131,26,0.1); }
+  .opt-btn.correct { background: rgba(45,90,27,0.3); border-color: #3D6B2A; color: #a8d88a; }
+  .opt-btn.wrong   { background: rgba(122,32,32,0.25); border-color: #7A2020; color: #e8a0a0; }
+
+  /* Nav tabs */
+  .nav-tab { padding: 8px 16px; border-radius: 20px; font-size: 13px; cursor: pointer; border: 1px solid transparent; transition: all 0.15s; background: transparent; color: #a89070; font-family: inherit; }
+  .nav-tab.active { background: #C8831A; color: #fff; border-color: #C8831A; }
+  .nav-tab:hover:not(.active) { border-color: rgba(200,131,26,0.3); color: #C8831A; }
+
+  /* Confidence stars */
+  .star { font-size: 24px; cursor: pointer; opacity: 0.3; transition: opacity 0.15s; }
+  .star.active { opacity: 1; }
+
+  /* Difficulty badge */
+  .diff-easy   { background: rgba(45,90,27,0.3);   color: #a8d88a; border: 1px solid rgba(45,90,27,0.5); }
+  .diff-medium { background: rgba(200,131,26,0.2); color: #f5c87a; border: 1px solid rgba(200,131,26,0.4); }
+  .diff-hard   { background: rgba(122,32,32,0.3);  color: #e8a0a0; border: 1px solid rgba(122,32,32,0.5); }
+
+  /* Smooth transitions */
+  .fade-in { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #1c2e10; border: 1px solid rgba(200,131,26,0.4);
+    color: #f0e8d8; padding: 10px 20px; border-radius: 8px;
+    font-size: 13px; z-index: 200; opacity: 0;
+    transition: opacity 0.3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(200,131,26,0.3); border-radius: 3px; }
+</style>
+</head>
+<body class="safari-bg">
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- METACOGNITION BOT OVERLAY -->
+<div class="bot-overlay" id="bot-overlay" style="display:none;">
+  <div class="bot-card fade-in">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+      <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#2D5A1B,#C8831A);display:flex;align-items:center;justify-content:center;font-size:20px;">&#129409;</div>
+      <div>
+        <div style="font-weight:500;font-size:15px;color:#f0e8d8;">Metacognition check-in</div>
+        <div style="font-size:12px;color:#a89070;">Ama wants to know how you're doing</div>
+      </div>
+    </div>
+    <div style="font-size:14px;color:#d4b896;margin-bottom:16px;line-height:1.6;" id="bot-question"></div>
+
+    <div id="bot-confidence" style="display:none;margin-bottom:16px;">
+      <div style="font-size:13px;color:#a89070;margin-bottom:8px;">How confident do you feel?</div>
+      <div style="display:flex;gap:8px;">
+        <span class="star" data-val="1" onclick="rateStar(1)">&#11088;</span>
+        <span class="star" data-val="2" onclick="rateStar(2)">&#11088;</span>
+        <span class="star" data-val="3" onclick="rateStar(3)">&#11088;</span>
+        <span class="star" data-val="4" onclick="rateStar(4)">&#11088;</span>
+        <span class="star" data-val="5" onclick="rateStar(5)">&#11088;</span>
+      </div>
+    </div>
+
+    <div id="bot-choices" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div style="max-width:700px;margin:0 auto;padding:16px;">
+
+  <!-- TOPBAR -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0 16px;">
+    <div>
+      <div style="font-size:20px;font-weight:500;color:#C8831A;">Akwaaba CDN</div>
+      <div style="font-size:12px;color:#a89070;">Adaptive Learning</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="text-align:right;">
+        <div style="font-size:16px;font-weight:500;color:#C8831A;" id="hdr-xp">0 XP</div>
+        <div style="font-size:11px;color:#a89070;" id="hdr-level">Level 1</div>
+      </div>
+      <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#C8831A,#E8A020);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:#fff;" id="hdr-avatar">K</div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;">
+    <button class="nav-tab active" onclick="showView('learn',this)">Learn</button>
+    <button class="nav-tab" onclick="showView('progress',this)">Progress</button>
+    <button class="nav-tab" onclick="showView('journal',this)">Journal</button>
+    <button class="nav-tab" onclick="showView('settings',this)">Settings</button>
+  </div>
+
+  <!-- =================== LEARN VIEW =================== -->
+  <div id="view-learn">
+
+    <!-- Lesson header -->
+    <div class="card" style="padding:16px;margin-bottom:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <span style="font-size:11px;padding:3px 10px;border-radius:99px;font-weight:500;" id="lesson-diff-badge" class="diff-easy">Easy</span>
+            <span style="font-size:12px;color:#a89070;" id="lesson-subject">Mathematics</span>
+          </div>
+          <div style="font-size:18px;font-weight:500;color:#f0e8d8;" id="lesson-title">Loading...</div>
+        </div>
+        <div style="font-size:12px;color:#a89070;text-align:right;">
+          <div>Mastery</div>
+          <div style="font-size:20px;font-weight:500;color:#C8831A;" id="mastery-pct">0%</div>
+        </div>
+      </div>
+      <div class="bar-track" style="height:6px;margin-top:10px;">
+        <div class="bar-fill" id="mastery-bar" style="width:0%;height:6px;"></div>
+      </div>
+    </div>
+
+    <!-- Lesson content -->
+    <div class="card fade-in" style="padding:20px;margin-bottom:12px;" id="lesson-content-card">
+      <div style="font-size:14px;line-height:1.8;color:#d4b896;" id="lesson-body"></div>
+      <div style="margin-top:16px;padding:12px;background:rgba(200,131,26,0.08);border-radius:8px;border-left:3px solid #C8831A;" id="lesson-example" style="display:none;">
+        <div style="font-size:12px;font-weight:500;color:#C8831A;margin-bottom:4px;">EXAMPLE</div>
+        <div style="font-size:13px;color:#d4b896;line-height:1.7;" id="lesson-example-text"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
+        <button class="btn btn-gold" id="btn-take-quiz" onclick="startQuiz()">Take quiz</button>
+        <button class="btn btn-ghost" onclick="requestAltExplanation()">Different explanation</button>
+        <button class="btn btn-ghost" onclick="triggerBot('hint')">Hint</button>
+      </div>
+    </div>
+
+    <!-- Quiz section (hidden until started) -->
+    <div id="quiz-section" style="display:none;">
+      <div class="card fade-in" style="padding:20px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <div style="font-size:13px;color:#a89070;">Question <span id="q-num">1</span> of <span id="q-total">4</span></div>
+          <div style="font-size:13px;color:#C8831A;" id="q-score-live">Score: 0/0</div>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:16px;" id="q-dots"></div>
+        <div style="font-size:15px;font-weight:500;color:#f0e8d8;margin-bottom:16px;line-height:1.5;" id="q-text"></div>
+        <div id="q-options"></div>
+        <div id="q-feedback" style="display:none;margin-top:12px;padding:12px;border-radius:8px;font-size:13px;line-height:1.6;"></div>
+        <div style="margin-top:14px;display:flex;gap:8px;" id="q-actions" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- Post-quiz result -->
+    <div id="result-section" style="display:none;">
+      <div class="card fade-in" style="padding:24px;text-align:center;margin-bottom:12px;">
+        <div style="font-size:40px;margin-bottom:8px;" id="result-icon">&#127881;</div>
+        <div style="font-size:22px;font-weight:500;color:#f0e8d8;margin-bottom:4px;" id="result-title"></div>
+        <div style="font-size:14px;color:#a89070;margin-bottom:16px;" id="result-msg"></div>
+        <div style="display:flex;justify-content:center;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+          <div style="text-align:center;">
+            <div style="font-size:24px;font-weight:500;color:#C8831A;" id="result-score"></div>
+            <div style="font-size:12px;color:#a89070;">Score</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:24px;font-weight:500;color:#3D6B2A;" id="result-xp"></div>
+            <div style="font-size:12px;color:#a89070;">XP earned</div>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:24px;font-weight:500;color:#d4b896;" id="result-mastery"></div>
+            <div style="font-size:12px;color:#a89070;">Mastery</div>
+          </div>
+        </div>
+        <div style="font-size:13px;color:#a89070;margin-bottom:16px;padding:10px;background:rgba(200,131,26,0.08);border-radius:8px;" id="result-next-hint"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button class="btn btn-gold" id="btn-next-lesson" onclick="loadNextLesson()">Next lesson</button>
+          <button class="btn btn-ghost" onclick="retryLesson()">Retry this lesson</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== PROGRESS VIEW =================== -->
+  <div id="view-progress" style="display:none;">
+    <div class="card" style="padding:16px;margin-bottom:12px;">
+      <div style="font-size:14px;font-weight:500;color:#C8831A;margin-bottom:12px;">Overall progress</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+        <div style="background:rgba(200,131,26,0.1);border-radius:8px;padding:12px;text-align:center;border:1px solid rgba(200,131,26,0.2);">
+          <div style="font-size:22px;font-weight:500;color:#C8831A;" id="prog-xp">0</div>
+          <div style="font-size:11px;color:#a89070;margin-top:2px;">Total XP</div>
+        </div>
+        <div style="background:rgba(45,90,27,0.15);border-radius:8px;padding:12px;text-align:center;border:1px solid rgba(45,90,27,0.3);">
+          <div style="font-size:22px;font-weight:500;color:#3D6B2A;" id="prog-lessons">0</div>
+          <div style="font-size:11px;color:#a89070;margin-top:2px;">Lessons done</div>
+        </div>
+        <div style="background:rgba(122,32,32,0.1);border-radius:8px;padding:12px;text-align:center;border:1px solid rgba(122,32,32,0.2);">
+          <div style="font-size:22px;font-weight:500;color:#e8a0a0;" id="prog-streak">0</div>
+          <div style="font-size:11px;color:#a89070;margin-top:2px;">Day streak</div>
+        </div>
+      </div>
+      <div style="font-size:13px;color:#a89070;margin-bottom:6px;">Subject mastery</div>
+      <div id="subject-bars"></div>
+    </div>
+
+    <div class="card" style="padding:16px;margin-bottom:12px;">
+      <div style="font-size:14px;font-weight:500;color:#C8831A;margin-bottom:12px;">Recent activity</div>
+      <div id="activity-log" style="font-size:13px;color:#a89070;">No activity yet.</div>
+    </div>
+
+    <div class="card" style="padding:16px;">
+      <div style="font-size:14px;font-weight:500;color:#C8831A;margin-bottom:12px;">Adaptive engine status</div>
+      <div style="font-size:13px;color:#d4b896;line-height:1.7;" id="engine-status">
+        The adaptive engine is watching your performance. Complete lessons to see personalized difficulty adjustments.
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== JOURNAL VIEW =================== -->
+  <div id="view-journal" style="display:none;">
+    <div class="card" style="padding:16px;margin-bottom:12px;">
+      <div style="font-size:14px;font-weight:500;color:#C8831A;margin-bottom:12px;">Reflection journal</div>
+      <div style="font-size:13px;color:#a89070;margin-bottom:12px;">Your metacognitive check-ins and reflections are saved here.</div>
+      <div id="journal-entries" style="font-size:13px;color:#a89070;">No reflections yet. Complete a lesson to get started.</div>
+    </div>
+    <div class="card" style="padding:16px;">
+      <div style="font-size:14px;font-weight:500;color:#C8831A;margin-bottom:10px;">Add a reflection</div>
+      <textarea id="journal-input" placeholder="What did you learn today? What was challenging?" style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(200,131,26,0.2);border-radius:8px;padding:10px;color:#f0e8d8;font-size:13px;font-family:inherit;resize:vertical;min-height:80px;outline:none;"></textarea>
+      <button class="btn btn-outline" style="margin-top:8px;" onclick="saveJournalEntry()">Save reflection</button>
+    </div>
+  </div>
+
+  <!-- =================== SETTINGS VIEW =================== -->
+  <div id="view-settings" style="display:none;">
+    <div class="card" style="padding:16px;margin-bottom:12px;">
+      <div style="font-size:14px;font-weight:500;color:#C8831A;margin-bottom:14px;">Learning preferences</div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:13px;color:#a89070;display:block;margin-bottom:6px;">Student name</label>
+        <input id="pref-name" type="text" placeholder="Your name" style="width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(200,131,26,0.2);border-radius:8px;padding:9px 12px;color:#f0e8d8;font-size:13px;font-family:inherit;outline:none;" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:13px;color:#a89070;display:block;margin-bottom:6px;">Grade level</label>
+        <select id="pref-grade" style="width:100%;background:#1a2e10;border:1px solid rgba(200,131,26,0.2);border-radius:8px;padding:9px 12px;color:#f0e8d8;font-size:13px;font-family:inherit;outline:none;">
+          <option>Grade 1</option><option>Grade 2</option><option>Grade 3</option>
+          <option>Grade 4</option><option>Grade 5</option><option value="Grade 6">Grade 6</option>
+          <option selected>Grade 7</option><option>Grade 8</option><option>Grade 9</option>
+          <option>Grade 10</option><option>Grade 11</option><option>Grade 12</option>
+        </select>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="font-size:13px;color:#a89070;display:block;margin-bottom:6px;">Metacognition check-in frequency</label>
+        <select id="pref-botfreq" style="width:100%;background:#1a2e10;border:1px solid rgba(200,131,26,0.2);border-radius:8px;padding:9px 12px;color:#f0e8d8;font-size:13px;font-family:inherit;outline:none;">
+          <option value="1">After every lesson</option>
+          <option value="2" selected>Every 2 lessons</option>
+          <option value="3">Every 3 lessons</option>
+          <option value="0">Off</option>
+        </select>
+      </div>
+      <button class="btn btn-gold" onclick="saveSettings()">Save preferences</button>
+    </div>
+    <div class="card" style="padding:16px;">
+      <div style="font-size:14px;font-weight:500;color:#C8831A;margin-bottom:10px;">Data</div>
+      <button class="btn btn-ghost" onclick="resetProgress()">Reset all progress</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const LESSON_BANK = {
+  math: {
+    easy: [
+      {
+        title: "What are fractions?",
+        body: "A fraction represents a part of a whole. It has two parts: the numerator (top number) which tells us how many parts we have, and the denominator (bottom number) which tells us the total number of equal parts the whole is divided into.",
+        example: "If a pizza is cut into 8 slices and you eat 3 slices, you have eaten 3/8 of the pizza. The numerator is 3 (slices you ate) and the denominator is 8 (total slices).",
+        altExplanation: "Think of fractions like sharing. If you have 1 chocolate bar and you break it into 4 equal pieces, each piece is 1/4. If you eat 2 pieces, you have eaten 2/4 (which is the same as half).",
+        questions: [
+          { q: "In the fraction 3/5, what does the number 5 represent?", opts: ["How many parts you have","The total number of equal parts","The whole number","None of the above"], ans: 1, exp: "The denominator (bottom number) always represents the total equal parts the whole is divided into." },
+          { q: "Which fraction is bigger: 1/2 or 1/4?", opts: ["1/4","1/2","They are equal","Cannot tell"], ans: 1, exp: "1/2 means 1 out of 2 parts — half. 1/4 means 1 out of 4 parts — a quarter. Half is bigger than a quarter." },
+          { q: "A cake is cut into 6 equal slices. If you eat 2 slices, what fraction did you eat?", opts: ["2/8","1/3","6/2","2/4"], ans: 1, exp: "You ate 2 out of 6 slices = 2/6, which simplifies to 1/3." },
+          { q: "What is the numerator in the fraction 7/9?", opts: ["9","7/9","9/7","7"], ans: 3, exp: "The numerator is always the top number. In 7/9, the top number is 7." }
+        ]
+      }
+    ],
+    medium: [
+      {
+        title: "Adding fractions with same denominators",
+        body: "When fractions have the same denominator, adding them is simple: add the numerators and keep the denominator the same. If the result is an improper fraction (numerator bigger than denominator), you can convert it to a mixed number.",
+        example: "2/7 + 3/7 = (2+3)/7 = 5/7. Another example: 5/8 + 6/8 = 11/8 = 1 and 3/8 (mixed number).",
+        altExplanation: "Imagine each fraction as slices from the same size pizza. 2 slices + 3 slices = 5 slices. Since it is the same pizza (same denominator), the size of each slice doesn't change.",
+        questions: [
+          { q: "What is 2/9 + 4/9?", opts: ["6/18","6/9","8/9","2/3"], ans: 1, exp: "Same denominator: 2+4=6, keep the 9. Answer is 6/9, which simplifies to 2/3." },
+          { q: "What is 5/11 + 7/11?", opts: ["12/11","12/22","1/11","11/12"], ans: 0, exp: "5+7=12, denominator stays 11. 12/11 is an improper fraction = 1 and 1/11." },
+          { q: "Sam ate 3/8 of a pie and later ate 2/8 more. How much did he eat in total?", opts: ["5/16","5/8","1/2","6/8"], ans: 1, exp: "3/8 + 2/8 = 5/8. Same denominator — just add the numerators." },
+          { q: "Which of these shows the correct way to add 1/5 + 2/5?", opts: ["3/10","(1+2)/(5+5)","3/5","1/10"], ans: 2, exp: "Keep the denominator, only add numerators: (1+2)/5 = 3/5." }
+        ]
+      }
+    ],
+    hard: [
+      {
+        title: "Adding fractions with different denominators",
+        body: "To add fractions with different denominators, you must first find a common denominator — the smallest number that both denominators divide into evenly (LCM). Then convert each fraction, add the numerators, and simplify.",
+        example: "1/3 + 1/4: LCM of 3 and 4 is 12. Convert: 1/3 = 4/12 and 1/4 = 3/12. Now add: 4/12 + 3/12 = 7/12.",
+        altExplanation: "You can't add apples and oranges directly. Make them the same fruit first. Find how many 'slices' make both denominators work equally, then re-cut each fraction into that many slices before adding.",
+        questions: [
+          { q: "What is the LCM of 4 and 6?", opts: ["24","12","8","10"], ans: 1, exp: "Multiples of 4: 4,8,12... Multiples of 6: 6,12... The first they share is 12." },
+          { q: "Convert 2/3 to a fraction with denominator 12.", opts: ["2/12","6/12","8/12","4/12"], ans: 2, exp: "3 × 4 = 12, so multiply numerator by 4 too: 2 × 4 = 8. Answer: 8/12." },
+          { q: "What is 1/2 + 1/3?", opts: ["2/5","2/6","5/6","1/6"], ans: 2, exp: "LCM of 2 and 3 is 6. 1/2 = 3/6 and 1/3 = 2/6. 3/6 + 2/6 = 5/6." },
+          { q: "Amara read 1/4 of her book on Monday and 1/3 on Tuesday. What fraction has she read in total?", opts: ["2/7","7/12","2/12","3/7"], ans: 1, exp: "LCM(4,3)=12. 1/4=3/12, 1/3=4/12. 3/12+4/12=7/12." }
+        ]
+      }
+    ]
+  },
+  science: {
+    easy: [
+      {
+        title: "What is photosynthesis?",
+        body: "Photosynthesis is the process by which plants make their own food using sunlight. Plants take in carbon dioxide from the air through tiny holes in their leaves called stomata, absorb water through their roots, and use energy from sunlight to convert these into glucose (sugar) and oxygen.",
+        example: "The equation: Carbon dioxide + Water + Sunlight → Glucose + Oxygen. The oxygen released is what we breathe!",
+        altExplanation: "Think of a plant like a solar-powered kitchen. The sunlight is the electricity, CO₂ and water are the ingredients, and glucose is the meal it cooks. The oxygen is like the steam that gets released during cooking.",
+        questions: [
+          { q: "What do plants use as their energy source for photosynthesis?", opts: ["Wind","Water","Sunlight","Soil"], ans: 2, exp: "Plants capture energy from sunlight using chlorophyll, the green pigment in their leaves." },
+          { q: "What gas do plants release during photosynthesis?", opts: ["Carbon dioxide","Nitrogen","Hydrogen","Oxygen"], ans: 3, exp: "Plants release oxygen as a by-product of photosynthesis — which is the oxygen that animals and humans breathe." },
+          { q: "Where does the water for photosynthesis come from?", opts: ["The leaves","The roots","The stem","The flowers"], ans: 1, exp: "Plants absorb water from the soil through their roots, which then travels up the stem to the leaves." },
+          { q: "What is the food that plants produce during photosynthesis?", opts: ["Starch","Glucose","Protein","Fat"], ans: 1, exp: "Plants produce glucose (a type of sugar) which gives them energy to grow." }
+        ]
+      }
+    ],
+    medium: [
+      {
+        title: "The cell: building block of life",
+        body: "All living things are made of cells. The cell is the smallest unit of life. Animal cells and plant cells share some structures but also have key differences. Key structures include: the nucleus (control centre), cell membrane (outer boundary), cytoplasm (jelly-like fluid), and mitochondria (energy factory).",
+        example: "Plant cells also have a cell wall (rigid outer layer), chloroplasts (for photosynthesis), and a large vacuole (water storage). Animal cells do not have these.",
+        altExplanation: "Think of a cell as a tiny city. The nucleus is the city hall (makes decisions), the mitochondria are power stations (make energy), the cell membrane is the city border (controls what enters and exits), and ribosomes are factories (make proteins).",
+        questions: [
+          { q: "What is the 'control centre' of the cell?", opts: ["Mitochondria","Cell membrane","Nucleus","Cytoplasm"], ans: 2, exp: "The nucleus contains DNA and controls all cell activities — like a city hall." },
+          { q: "Which organelle produces energy for the cell?", opts: ["Nucleus","Chloroplast","Ribosome","Mitochondria"], ans: 3, exp: "Mitochondria break down glucose to produce ATP (energy). They are called the powerhouse of the cell." },
+          { q: "Which structure is found in plant cells but NOT animal cells?", opts: ["Nucleus","Mitochondria","Cell wall","Cytoplasm"], ans: 2, exp: "Plant cells have a rigid cell wall made of cellulose for support. Animal cells only have a flexible membrane." },
+          { q: "What does the cell membrane do?", opts: ["Produces energy","Controls what enters and exits the cell","Stores water","Makes food"], ans: 1, exp: "The cell membrane is selectively permeable — it allows some substances in and keeps others out." }
+        ]
+      }
+    ],
+    hard: [
+      {
+        title: "Natural selection and adaptation",
+        body: "Natural selection is the mechanism driving evolution. Organisms with traits better suited to their environment survive and reproduce more successfully, passing those traits to offspring. Over many generations, these beneficial traits become more common in the population.",
+        example: "The peppered moth: before the industrial revolution, light-coloured moths survived better on light tree bark. After pollution darkened bark with soot, dark moths survived better. The population shifted from mostly light to mostly dark moths over decades.",
+        altExplanation: "Imagine nature as a strict audition process that never stops. Every organism is auditioning with the traits it was born with. Those whose traits best match the environment's 'requirements' get to stay and have children. Those that don't, don't. The next generation is shaped by whoever survived the audition.",
+        questions: [
+          { q: "What is the main driving force of natural selection?", opts: ["Random mutation only","Organisms' desire to change","Survival and reproduction of better-adapted individuals","Human intervention"], ans: 2, exp: "Natural selection acts on existing variation — individuals with traits better suited to their environment survive and reproduce more, passing those traits on." },
+          { q: "Over many generations, what happens to beneficial traits in a population?", opts: ["They disappear","They stay at the same level","They become more common","They only appear in offspring"], ans: 2, exp: "Because individuals with beneficial traits survive and reproduce more, those traits are passed to more offspring each generation — becoming more common over time." },
+          { q: "A population of beetles lives on green leaves. Green beetles survive better than brown beetles. What would you expect after 50 generations?", opts: ["Equal numbers of green and brown","Mostly brown beetles","No beetles at all","Mostly green beetles"], ans: 3, exp: "Green beetles survive and reproduce more on green leaves. Over generations, green becomes the dominant colour through natural selection." },
+          { q: "What provides the raw material (variation) that natural selection acts upon?", opts: ["The environment","Mutations and genetic recombination","Learning and behaviour","Food supply"], ans: 1, exp: "Mutations and sexual reproduction create genetic variation. Natural selection then acts on this existing variation — it does not create new traits." }
+        ]
+      }
+    ]
+  },
+  reading: {
+    easy: [
+      {
+        title: "Finding the main idea",
+        body: "The main idea is the most important point an author wants to make. It is what the whole passage is about. Supporting details give more information about the main idea. To find the main idea, ask: 'What is this passage mostly about?' It is often found in the first or last sentence of a paragraph.",
+        example: "Passage: 'Dogs make wonderful pets. They are loyal, friendly, and fun to play with. Dogs can also be trained to help people. Many dogs work as guide dogs or therapy animals.' Main idea: Dogs make wonderful pets. The other sentences are supporting details.",
+        altExplanation: "Think of a paragraph like an umbrella. The main idea is the umbrella handle — the thing that holds everything together. The supporting details are the spokes and fabric — they all connect to the handle and make the umbrella complete.",
+        questions: [
+          { q: "Where is the main idea of a paragraph most often found?", opts: ["In the middle only","In the first or last sentence","In every sentence","Only in the title"], ans: 1, exp: "Authors typically state the main idea in the topic sentence, which is usually first or last in a paragraph." },
+          { q: "What is the difference between a main idea and a supporting detail?", opts: ["They are the same thing","Main idea is the most important point; details support it","Details are more important than the main idea","Main idea is always the longest sentence"], ans: 1, exp: "The main idea is the central point. Supporting details provide evidence, examples, or explanations for the main idea." },
+          { q: "A passage talks about: lions hunting, lions sleeping 20hrs/day, lions living in groups. What is likely the main idea?", opts: ["Lions are dangerous animals","Lions are fascinating creatures with unique behaviours","Lions sleep too much","Lions live in Africa"], ans: 1, exp: "All three details (hunting, sleeping, living in groups) support the broader idea that lions have interesting behaviours." },
+          { q: "What should you ask yourself to find the main idea?", opts: ["Who wrote this?","When was this written?","What is this mostly about?","How long is this passage?"], ans: 2, exp: "Asking 'What is this mostly about?' helps you identify what ties all the details together — that's your main idea." }
+        ]
+      }
+    ],
+    medium: [{
+      title: "Inference and reading between the lines",
+      body: "An inference is a conclusion you reach based on evidence in the text plus your own knowledge. Authors don't always state everything directly — good readers 'read between the lines.' Look for clues in word choice, character actions, and context.",
+      example: "Text: 'Maria slammed her locker shut and walked past her friends without saying a word.' The author never says Maria is angry, but we infer it from her actions.",
+      altExplanation: "Making inferences is like being a detective. You use clues (text evidence) + your background knowledge to figure out what the author means but didn't say directly. No clue is too small.",
+      questions: [
+        { q: "What is an inference?", opts: ["A direct statement from the text","A conclusion based on evidence and reasoning","A summary of the whole text","A vocabulary definition"], ans: 1, exp: "An inference goes beyond what is directly stated — you combine text clues with your own knowledge to reach a logical conclusion." },
+        { q: "'Tom checked his watch for the fifth time and kept glancing at the door.' What can you infer?", opts: ["Tom is tired","Tom is waiting for someone and is impatient","Tom doesn't own a phone","Tom is bored with his job"], ans: 1, exp: "Checking his watch repeatedly and looking at the door are clues that Tom is waiting for someone and growing impatient." },
+        { q: "Which piece of evidence best supports an inference that a character is nervous?", opts: ["She wore a blue dress","Her hands trembled and she kept clearing her throat","She walked quickly to class","She had a red backpack"], ans: 1, exp: "Physical reactions like trembling hands and throat-clearing are classic signs of nervousness — strong textual evidence." },
+        { q: "When making an inference, what TWO things do you combine?", opts: ["Title and length of text","Text evidence and your own background knowledge","Author's name and publication date","Main idea and vocabulary"], ans: 1, exp: "Good inferences use both: specific evidence FROM the text AND relevant knowledge you already have." }
+      ]
+    }],
+    hard: [{
+      title: "Author's purpose and rhetorical techniques",
+      body: "Authors write with a purpose: to inform, to persuade, to entertain, or to describe. In persuasive writing, authors use rhetorical techniques such as ethos (credibility), pathos (emotion), logos (logic/data), and repetition to influence the reader.",
+      example: "A charity ad showing hungry children (pathos) alongside statistics about poverty (logos) and endorsed by a respected doctor (ethos) uses all three appeals to persuade you to donate.",
+      altExplanation: "Think of rhetorical techniques as tools in a persuasion toolbox. Ethos = 'Trust me, I'm an expert.' Pathos = 'Feel something.' Logos = 'Look at the data.' Great persuaders use all three.",
+      questions: [
+        { q: "A text uses statistics and research data to support its argument. Which rhetorical appeal is this?", opts: ["Pathos","Ethos","Logos","None of the above"], ans: 2, exp: "Logos appeals to logic and reason using facts, statistics, and evidence." },
+        { q: "An advertisement says: 'As a doctor with 20 years experience, I recommend this supplement.' Which appeal is used?", opts: ["Pathos","Logos","Ethos","Repetition"], ans: 2, exp: "Ethos establishes credibility and trustworthiness — using expertise or authority to persuade." },
+        { q: "An author repeats the phrase 'We must act now' three times in a speech. What technique is this and why?", opts: ["Logos — to show data","Repetition — to emphasise urgency and make it memorable","Pathos — to cause sadness","Ethos — to show expertise"], ans: 1, exp: "Repetition is used to emphasise a key point and make it stick in the audience's memory, often creating urgency." },
+        { q: "What is the main purpose of persuasive writing?", opts: ["To tell a story","To describe a place","To change the reader's mind or actions","To explain a process"], ans: 2, exp: "Persuasive writing aims to convince the reader to adopt a viewpoint or take an action, using various rhetorical strategies." }
+      ]
+    }]
+  }
+};
+
+const STATE = {
+  xp: 0, level: 1, totalLessons: 0, streak: 0,
+  mastery: { math: 0, science: 0, reading: 0 },
+  currentSubject: 'math', currentDifficulty: 'easy',
+  currentLesson: null, currentQ: 0,
+  qAnswers: [], qCorrect: 0,
+  activityLog: [], journalEntries: [],
+  lessonsSinceBot: 0, botFreq: 2,
+  studentName: 'Kofi', grade: 'Grade 7',
+  altMode: false
+};
+
+function save() {
+  try { localStorage.setItem('akwaaba_state', JSON.stringify(STATE)); } catch(e) {}
+}
+
+function load() {
+  try {
+    const s = localStorage.getItem('akwaaba_state');
+    if (s) { const d = JSON.parse(s); Object.assign(STATE, d); }
+  } catch(e) {}
+}
+
+function showToast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+function showView(id, el) {
+  ['learn','progress','journal','settings'].forEach(v => {
+    document.getElementById('view-'+v).style.display = 'none';
+  });
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-'+id).style.display = 'block';
+  if (el) el.classList.add('active');
+  if (id === 'progress') renderProgress();
+  if (id === 'journal') renderJournal();
+  if (id === 'settings') loadSettings();
+}
+
+function updateHeader() {
+  document.getElementById('hdr-xp').textContent = STATE.xp + ' XP';
+  document.getElementById('hdr-level').textContent = 'Level ' + STATE.level;
+  const initials = STATE.studentName.slice(0,1).toUpperCase();
+  document.getElementById('hdr-avatar').textContent = initials;
+}
+
+function getAdaptiveDifficulty(subject) {
+  const m = STATE.mastery[subject] || 0;
+  if (m >= 75) return 'hard';
+  if (m >= 40) return 'medium';
+  return 'easy';
+}
+
+function getLessonForSubject(subject, difficulty) {
+  const pool = LESSON_BANK[subject]?.[difficulty];
+  if (!pool || !pool.length) return LESSON_BANK[subject]['easy'][0];
+  return pool[0];
+}
+
+function loadLesson(subject, difficulty) {
+  STATE.currentSubject = subject;
+  STATE.currentDifficulty = difficulty;
+  STATE.currentLesson = getLessonForSubject(subject, difficulty);
+  STATE.altMode = false;
+  STATE.currentQ = 0; STATE.qAnswers = []; STATE.qCorrect = 0;
+
+  document.getElementById('quiz-section').style.display = 'none';
+  document.getElementById('result-section').style.display = 'none';
+  document.getElementById('lesson-content-card').style.display = 'block';
+
+  const l = STATE.currentLesson;
+  document.getElementById('lesson-title').textContent = l.title;
+  document.getElementById('lesson-body').textContent = l.body;
+  document.getElementById('lesson-example-text').textContent = l.example;
+  document.getElementById('lesson-example').style.display = 'block';
+  document.getElementById('lesson-subject').textContent = subject.charAt(0).toUpperCase()+subject.slice(1);
+
+  const badge = document.getElementById('lesson-diff-badge');
+  badge.textContent = difficulty.charAt(0).toUpperCase()+difficulty.slice(1);
+  badge.className = 'diff-' + difficulty;
+  badge.style.fontSize = '11px';
+  badge.style.padding = '3px 10px';
+  badge.style.borderRadius = '99px';
+  badge.style.fontWeight = '500';
+
+  updateMasteryBar();
+  document.getElementById('lesson-content-card').classList.add('fade-in');
+  save();
+}
+
+function updateMasteryBar() {
+  const m = Math.round(STATE.mastery[STATE.currentSubject] || 0);
+  document.getElementById('mastery-pct').textContent = m + '%';
+  const bar = document.getElementById('mastery-bar');
+  bar.style.width = m + '%';
+  bar.className = 'bar-fill' + (m >= 70 ? ' green' : m < 30 ? ' red' : '');
+}
+
+function requestAltExplanation() {
+  STATE.altMode = true;
+  const l = STATE.currentLesson;
+  document.getElementById('lesson-body').textContent = l.altExplanation;
+  document.getElementById('lesson-example').style.display = 'none';
+  showToast('Here is a different explanation for you.');
+}
+
+function startQuiz() {
+  document.getElementById('lesson-content-card').style.display = 'none';
+  document.getElementById('quiz-section').style.display = 'block';
+  STATE.currentQ = 0; STATE.qAnswers = []; STATE.qCorrect = 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const qs = STATE.currentLesson.questions;
+  const q = qs[STATE.currentQ];
+  document.getElementById('q-num').textContent = STATE.currentQ + 1;
+  document.getElementById('q-total').textContent = qs.length;
+  document.getElementById('q-score-live').textContent = 'Score: ' + STATE.qCorrect + '/' + STATE.currentQ;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-feedback').style.display = 'none';
+
+  const dots = document.getElementById('q-dots');
+  dots.innerHTML = qs.map((_,i) => {
+    let bg = 'rgba(200,131,26,0.15)';
+    if (i < STATE.qAnswers.length) bg = STATE.qAnswers[i] ? '#2D5A1B' : '#7A2020';
+    else if (i === STATE.currentQ) bg = '#C8831A';
+    return `<div style="height:6px;flex:1;border-radius:3px;background:${bg};"></div>`;
+  }).join('');
+
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = q.opts.map((o,i) =>
+    `<button class="opt-btn" onclick="selectAnswer(${i})" id="opt-${i}">${o}</button>`
+  ).join('');
+
+  document.getElementById('q-actions').innerHTML = '';
+}
+
+function selectAnswer(i) {
+  const q = STATE.currentLesson.questions[STATE.currentQ];
+  const correct = i === q.ans;
+  STATE.qAnswers.push(correct);
+  if (correct) STATE.qCorrect++;
+
+  document.querySelectorAll('.opt-btn').forEach((b,idx) => {
+    b.disabled = true;
+    if (idx === q.ans) b.classList.add('correct');
+    else if (idx === i && !correct) b.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('q-feedback');
+  fb.style.display = 'block';
+  fb.style.background = correct ? 'rgba(45,90,27,0.2)' : 'rgba(122,32,32,0.2)';
+  fb.style.border = correct ? '1px solid rgba(45,90,27,0.4)' : '1px solid rgba(122,32,32,0.4)';
+  fb.style.color = correct ? '#a8d88a' : '#e8a0a0';
+  fb.textContent = (correct ? '✓ Correct! ' : '✗ Not quite. ') + q.exp;
+
+  const acts = document.getElementById('q-actions');
+  const isLast = STATE.currentQ === STATE.currentLesson.questions.length - 1;
+  acts.innerHTML = isLast
+    ? `<button class="btn btn-gold" onclick="finishQuiz()">See results</button>`
+    : `<button class="btn btn-gold" onclick="nextQuestion()">Next question</button>`;
+
+  document.getElementById('q-score-live').textContent =
+    'Score: ' + STATE.qCorrect + '/' + (STATE.currentQ+1);
+}
+
+function nextQuestion() {
+  STATE.currentQ++;
+  renderQuestion();
+}
+
+function finishQuiz() {
+  const total = STATE.currentLesson.questions.length;
+  const pct = Math.round((STATE.qCorrect / total) * 100);
+  const xpEarned = STATE.qCorrect * 80 + (pct === 100 ? 50 : 0);
+
+  STATE.xp += xpEarned;
+  STATE.totalLessons++;
+  STATE.lessonsSinceBot++;
+  STATE.level = Math.floor(STATE.xp / 500) + 1;
+
+  const subj = STATE.currentSubject;
+  const prev = STATE.mastery[subj] || 0;
+  if (pct >= 75) STATE.mastery[subj] = Math.min(100, prev + 15);
+  else if (pct >= 50) STATE.mastery[subj] = Math.min(100, prev + 5);
+  else STATE.mastery[subj] = Math.max(0, prev - 5);
+
+  STATE.activityLog.unshift({
+    time: new Date().toLocaleTimeString(),
+    text: `${STATE.currentLesson.title} — ${pct}% (${STATE.qCorrect}/${total})`,
+    xp: xpEarned, subj
+  });
+  if (STATE.activityLog.length > 20) STATE.activityLog.pop();
+
+  document.getElementById('quiz-section').style.display = 'none';
+  document.getElementById('result-section').style.display = 'block';
+
+  const icons = pct === 100 ? '🏆' : pct >= 75 ? '🎉' : pct >= 50 ? '👍' : '💪';
+  const titles = pct === 100 ? 'Perfect score!' : pct >= 75 ? 'Great work!' : pct >= 50 ? 'Good effort!' : 'Keep going!';
+  const msgs = pct === 100 ? 'Outstanding! You have mastered this topic.' :
+               pct >= 75 ? 'You are doing really well with this subject.' :
+               pct >= 50 ? 'You are getting there — a bit more practice will do it.' :
+               'This topic needs more practice. Let\'s try again or go back to basics.';
+
+  document.getElementById('result-icon').textContent = icons;
+  document.getElementById('result-title').textContent = titles;
+  document.getElementById('result-msg').textContent = msgs;
+  document.getElementById('result-score').textContent = pct + '%';
+  document.getElementById('result-xp').textContent = '+' + xpEarned + ' XP';
+  document.getElementById('result-mastery').textContent = Math.round(STATE.mastery[subj]) + '%';
+
+  const newDiff = getAdaptiveDifficulty(subj);
+  const hints = {
+    easy: "You are ready for harder content — the engine will move you up next lesson.",
+    medium: "You are in the middle zone — keep practising to unlock advanced content.",
+    hard: "You are working at the highest level. Keep it up!"
+  };
+  const diffChanged = newDiff !== STATE.currentDifficulty;
+  const nextHint = diffChanged
+    ? `Adaptive engine: difficulty changing to ${newDiff} based on your performance.`
+    : hints[newDiff];
+  document.getElementById('result-next-hint').textContent = nextHint;
+
+  updateHeader(); save();
+
+  if (STATE.botFreq > 0 && STATE.lessonsSinceBot >= STATE.botFreq) {
+    setTimeout(() => triggerBot('post-lesson'), 1200);
+  }
+}
+
+function loadNextLesson() {
+  const subjects = ['math', 'science', 'reading'];
+  const next = subjects[(subjects.indexOf(STATE.currentSubject) + 1) % subjects.length];
+  const diff = getAdaptiveDifficulty(next);
+  loadLesson(next, diff);
+}
+
+function retryLesson() {
+  document.getElementById('result-section').style.display = 'none';
+  loadLesson(STATE.currentSubject, STATE.currentDifficulty);
+}
+
+let starRating = 0;
+function rateStar(val) {
+  starRating = val;
+  document.querySelectorAll('.star').forEach((s,i) => {
+    s.classList.toggle('active', i < val);
+  });
+}
+
+const BOT_SCRIPTS = {
+  'post-lesson': {
+    question: "Ayekoo on completing that lesson! Before we move on, take a moment to reflect:",
+    showConfidence: true,
+    choices: [
+      { label: "I understood it well — move on", action: () => closeBotAndNext() },
+      { label: "I need to review this topic again", action: () => { closeBotOverlay(); retryLesson(); } },
+      { label: "Can I try a different explanation?", action: () => { closeBotOverlay(); loadLesson(STATE.currentSubject, STATE.currentDifficulty); setTimeout(requestAltExplanation, 300); } }
+    ]
+  },
+  'hint': {
+    question: "Need a hint? Here are some strategies to try:\n\n1. Re-read the lesson explanation slowly.\n2. Look at the example again — it mirrors the question structure.\n3. Try to eliminate wrong answers first.\n4. Ask yourself: what do I know for certain about this topic?",
+    showConfidence: false,
+    choices: [
+      { label: "Got it, let me try again", action: () => closeBotOverlay() },
+      { label: "Show me the explanation again", action: () => { closeBotOverlay(); document.getElementById('lesson-content-card').style.display='block'; document.getElementById('quiz-section').style.display='none'; } }
+    ]
+  },
+  'milestone': {
+    question: "You have completed 5 lessons! Time for a quick self-check:\n\nThink about: What topic did you find hardest? What strategy helped you most? Setting a small goal now will boost your next session.",
+    showConfidence: true,
+    choices: [
+      { label: "Set a goal: finish 3 more lessons today", action: () => { closeBotOverlay(); showToast('Goal set! 3 more lessons to go.'); } },
+      { label: "Take a short break first", action: () => { closeBotOverlay(); showToast('Rest is part of learning. Come back refreshed!'); } }
+    ]
+  }
+};
+
+function triggerBot(type) {
+  const script = BOT_SCRIPTS[type];
+  if (!script) return;
+  starRating = 0;
+  document.getElementById('bot-question').textContent = script.question;
+  document.getElementById('bot-confidence').style.display = script.showConfidence ? 'block' : 'none';
+  document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+
+  const choicesEl = document.getElementById('bot-choices');
+  choicesEl.innerHTML = '';
+  script.choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-ghost';
+    btn.style.cssText = 'text-align:left;justify-content:flex-start;font-size:13px;padding:10px 14px;';
+    btn.textContent = c.label;
+    btn.onclick = () => {
+      if (script.showConfidence && starRating > 0) {
+        saveJournalFromBot(script.question, starRating, c.label);
+      }
+      c.action();
+    };
+    choicesEl.appendChild(btn);
+  });
+
+  document.getElementById('bot-overlay').style.display = 'flex';
+  STATE.lessonsSinceBot = 0;
+}
+
+function saveJournalFromBot(question, stars, choice) {
+  STATE.journalEntries.unshift({
+    time: new Date().toLocaleDateString(),
+    question, confidence: stars, choice,
+    subj: STATE.currentSubject, lesson: STATE.currentLesson?.title || ''
+  });
+  save();
+}
+
+function closeBotOverlay() {
+  document.getElementById('bot-overlay').style.display = 'none';
+}
+function closeBotAndNext() {
+  closeBotOverlay();
+  loadNextLesson();
+}
+
+function renderProgress() {
+  document.getElementById('prog-xp').textContent = STATE.xp.toLocaleString();
+  document.getElementById('prog-lessons').textContent = STATE.totalLessons;
+  document.getElementById('prog-streak').textContent = STATE.streak;
+
+  const bars = document.getElementById('subject-bars');
+  bars.innerHTML = ['math','science','reading'].map(s => {
+    const m = Math.round(STATE.mastery[s] || 0);
+    const diff = getAdaptiveDifficulty(s);
+    const diffColor = diff === 'hard' ? '#e8a0a0' : diff === 'medium' ? '#f5c87a' : '#a8d88a';
+    return `<div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span style="font-size:13px;color:#d4b896;">${s.charAt(0).toUpperCase()+s.slice(1)}</span>
+        <span style="font-size:12px;color:${diffColor};">${m}% · ${diff}</span>
+      </div>
+      <div class="bar-track" style="height:6px;">
+        <div class="bar-fill" style="width:${m}%;height:6px;"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const log = document.getElementById('activity-log');
+  if (!STATE.activityLog.length) {
+    log.textContent = 'No activity yet.';
+  } else {
+    log.innerHTML = STATE.activityLog.slice(0,8).map(a =>
+      `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(200,131,26,0.1);">
+        <div>
+          <div style="color:#d4b896;">${a.text}</div>
+          <div style="font-size:11px;color:#a89070;margin-top:2px;">${a.subj} · ${a.time}</div>
+        </div>
+        <div style="color:#C8831A;font-weight:500;font-size:13px;">+${a.xp}</div>
+      </div>`
+    ).join('');
+  }
+
+  const total = STATE.mastery.math + STATE.mastery.science + STATE.mastery.reading;
+  const avg = Math.round(total / 3);
+  const eng = document.getElementById('engine-status');
+  eng.innerHTML = `Overall average mastery: <strong style="color:#C8831A;">${avg}%</strong><br>
+  Math: ${getAdaptiveDifficulty('math')} difficulty &nbsp;|&nbsp;
+  Science: ${getAdaptiveDifficulty('science')} difficulty &nbsp;|&nbsp;
+  Reading: ${getAdaptiveDifficulty('reading')} difficulty<br><br>
+  <span style="color:#a89070;font-size:12px;">The adaptive engine increases difficulty when mastery exceeds 40% and again at 75%. It reduces difficulty if mastery falls below 30%.</span>`;
+}
+
+function renderJournal() {
+  const el = document.getElementById('journal-entries');
+  if (!STATE.journalEntries.length) {
+    el.textContent = 'No reflections yet. Complete a lesson to get started.';
+    return;
+  }
+  el.innerHTML = STATE.journalEntries.map(j => `
+    <div style="padding:12px;border-radius:8px;background:rgba(200,131,26,0.07);border:1px solid rgba(200,131,26,0.15);margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:12px;color:#C8831A;">${j.lesson || 'Free reflection'}</span>
+        <span style="font-size:11px;color:#a89070;">${j.time}</span>
+      </div>
+      ${j.question ? `<div style="font-size:12px;color:#a89070;margin-bottom:4px;">${j.question.slice(0,80)}...</div>` : ''}
+      ${j.confidence ? `<div style="font-size:12px;color:#d4b896;">Confidence: ${'★'.repeat(j.confidence)}${'☆'.repeat(5-j.confidence)}</div>` : ''}
+      ${j.text ? `<div style="font-size:13px;color:#d4b896;margin-top:4px;">${j.text}</div>` : ''}
+      ${j.choice ? `<div style="font-size:12px;color:#a89070;margin-top:2px;">Choice: ${j.choice}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function saveJournalEntry() {
+  const input = document.getElementById('journal-input');
+  const text = input.value.trim();
+  if (!text) { showToast('Please write something first.'); return; }
+  STATE.journalEntries.unshift({ time: new Date().toLocaleDateString(), text, lesson: 'Free reflection' });
+  input.value = '';
+  save(); renderJournal();
+  showToast('Reflection saved!');
+}
+
+function loadSettings() {
+  document.getElementById('pref-name').value = STATE.studentName;
+  document.getElementById('pref-grade').value = STATE.grade;
+  document.getElementById('pref-botfreq').value = STATE.botFreq;
+}
+
+function saveSettings() {
+  STATE.studentName = document.getElementById('pref-name').value || STATE.studentName;
+  STATE.grade = document.getElementById('pref-grade').value;
+  STATE.botFreq = parseInt(document.getElementById('pref-botfreq').value);
+  save(); updateHeader(); showToast('Settings saved!');
+}
+
+function resetProgress() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  ['xp','totalLessons','streak','lessonsSinceBot'].forEach(k => STATE[k] = 0);
+  STATE.level = 1;
+  STATE.mastery = { math:0, science:0, reading:0 };
+  STATE.activityLog = []; STATE.journalEntries = [];
+  save(); updateHeader(); showToast('Progress reset.');
+}
+
+function init() {
+  load();
+  updateHeader();
+  const diff = getAdaptiveDifficulty('math');
+  loadLesson('math', diff);
+  if (STATE.totalLessons > 0 && STATE.totalLessons % 5 === 0) {
+    setTimeout(() => triggerBot('milestone'), 2000);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
